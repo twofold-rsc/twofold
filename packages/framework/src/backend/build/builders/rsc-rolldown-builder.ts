@@ -515,7 +515,9 @@ function clientReferencesPlugin(
       },
 
       async handler(code, id) {
-        if (shouldIgnoreUseClient(id)) return;
+        if (shouldIgnoreUseClient(id)) {
+          return;
+        }
 
         let options = {
           input: {
@@ -525,7 +527,9 @@ function clientReferencesPlugin(
           moduleId: getModuleId(id),
         };
 
-        if (!(await checkClientModule(options))) return;
+        if (!(await checkClientModule(options))) {
+          return;
+        }
 
         let result = await clientComponentTransform({
           ...options,
@@ -569,7 +573,9 @@ function serverActionsPlugin(actionModules: Map<string, ActionModule>): Plugin {
       },
 
       async handler(code, id) {
-        if (shouldIgnoreUseServer(id)) return;
+        if (shouldIgnoreUseServer(id)) {
+          return;
+        }
 
         let moduleId = getModuleId(id);
         let options = {
@@ -580,7 +586,9 @@ function serverActionsPlugin(actionModules: Map<string, ActionModule>): Plugin {
           moduleId,
         };
 
-        if (!(await checkServerModule(options))) return;
+        if (!(await checkServerModule(options))) {
+          return;
+        }
 
         let result = await serverFunctionTransform({
           ...options,
