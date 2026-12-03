@@ -5,12 +5,7 @@ import * as mime from "mime-types";
 import { createRequire } from "module";
 import { transform as oxcTransformReact } from "oxc-transform-react";
 import path, { dirname, relative, sep } from "path";
-import {
-  build as rolldownBuild,
-  type OutputAsset,
-  type OutputChunk,
-  type Plugin,
-} from "rolldown";
+import { build as rolldownBuild, type OutputAsset, type OutputChunk, type Plugin } from "rolldown";
 import { fileURLToPath } from "url";
 import type { Config } from "../../../types/importable.js";
 import { appCompiledDir, frameworkSrcDir } from "../../files.js";
@@ -46,9 +41,7 @@ type Output = {
   readonly exports: readonly string[];
 };
 
-type ClientComponentModuleMap = Readonly<
-  Record<string, { readonly path: string }>
->;
+type ClientComponentModuleMap = Readonly<Record<string, { readonly path: string }>>;
 
 type ClientComponentMap = Readonly<
   Record<
@@ -85,12 +78,7 @@ type Chunk = {
 };
 
 export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
-  async build({
-    environment,
-    config,
-    entries,
-    serverFiles,
-  }: ClientBuilderInput) {
+  async build({ environment, config, entries, serverFiles }: ClientBuilderInput) {
     let sourceRoot = entries.sourceRoot;
     let rootPath = fileURLToPath(sourceRoot);
     let appAppDir = new URL("./app/", sourceRoot);
@@ -109,25 +97,18 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
       format: "cjs",
     });
     let rsdwHeader = rsdwPatch.code;
-    let appRequire = createRequire(
-      fileURLToPath(new URL("./package.json", sourceRoot)),
-    );
-    let rsdwPackageJsonPath = appRequire.resolve(
-      "react-server-dom-webpack/package.json",
-    );
+    let appRequire = createRequire(fileURLToPath(new URL("./package.json", sourceRoot)));
+    let rsdwPackageJsonPath = appRequire.resolve("react-server-dom-webpack/package.json");
     let rsdwPackageDir = dirname(rsdwPackageJsonPath);
     let rsdwClientBrowserPath = path.join(rsdwPackageDir, "client.browser.js");
     let rsdwClientEdgePath = path.join(rsdwPackageDir, "client.edge.js");
-    let refreshEnabled =
-      environment === "development" && process.env.NODE_ENV !== "production";
+    let refreshEnabled = environment === "development" && process.env.NODE_ENV !== "production";
     let compilerEnabled = config.reactCompiler ?? false;
     let initializeBrowserPath = sourceInitializeBrowserPath();
     let srcSSRAppPath = sourceSSRAppPath();
 
     // entry point order affects output hashes, so keep client builds deterministic.
-    let clientEntryPoints = Array.from(
-      entries.clientComponentEntryMap.keys(),
-    ).sort();
+    let clientEntryPoints = Array.from(entries.clientComponentEntryMap.keys()).sort();
 
     let result = await rolldownBuild({
       cwd: rootPath,
@@ -147,9 +128,7 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
       onLog(_level, log) {
         // Unresolved imports otherwise become globals and fail later at runtime.
         if (log.code === "UNRESOLVED_IMPORT") {
-          throw new Error(
-            `Could not resolve import "${log.exporter}" in ${log.id}`,
-          );
+          throw new Error(`Could not resolve import "${log.exporter}" in ${log.id}`);
         }
       },
       treeshake: true,
@@ -215,10 +194,7 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
           load: {
             filter: {
               id: fileURLToPath(
-                new URL(
-                  "./client/apps/client/ext/react-refresh.ts",
-                  frameworkSrcDir,
-                ),
+                new URL("./client/apps/client/ext/react-refresh.ts", frameworkSrcDir),
               ),
             },
             handler() {
@@ -255,10 +231,7 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
             {
               name: "call-server",
               test: `^${fileURLToEscapedPath(
-                new URL(
-                  "./client/apps/client/actions/call-server",
-                  frameworkSrcDir,
-                ),
+                new URL("./client/apps/client/actions/call-server", frameworkSrcDir),
               )}`,
               priority: 998,
             },
@@ -283,9 +256,7 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
             {
               name: "client-ssr-app",
               test: new RegExp(
-                `^${fileURLToEscapedPath(
-                  new URL("./client/apps/client/ssr/", frameworkSrcDir),
-                )}`,
+                `^${fileURLToEscapedPath(new URL("./client/apps/client/ssr/", frameworkSrcDir))}`,
               ),
               priority: 980,
             },
@@ -331,13 +302,9 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
                 let dir = dirname(id);
                 let relativeDirPath = dir.substring(appAppPath.length);
                 let extension = path.extname(id);
-                let relativeFilePath = id
-                  .substring(appAppPath.length)
-                  .slice(0, -extension.length);
+                let relativeFilePath = id.substring(appAppPath.length).slice(0, -extension.length);
 
-                return relativeDirPath.match(/[\\/]/)
-                  ? relativeDirPath
-                  : relativeFilePath;
+                return relativeDirPath.match(/[\\/]/) ? relativeDirPath : relativeFilePath;
               },
               test: new RegExp(`^${fileURLToEscapedPath(appAppDir)}`),
               priority: 890,
@@ -349,9 +316,7 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
                 let dir = dirname(id);
                 return dir.substring(appAppPath.length);
               },
-              test: new RegExp(
-                `^${fileURLToEscapedPath(new URL("./pages/", appAppDir))}`,
-              ),
+              test: new RegExp(`^${fileURLToEscapedPath(new URL("./pages/", appAppDir))}`),
               priority: 880,
               minSize: 0,
             },
@@ -370,9 +335,7 @@ export class ClientBuilder extends Builder<ClientBuilderInput, ClientOutput> {
   load(data: ReturnType<ClientOutput["serialize"]>) {
     return new ClientOutput({
       outputs: data.outputs,
-      clientComponentEntryMap: new Map(
-        Object.entries(data.clientComponentEntryMap),
-      ),
+      clientComponentEntryMap: new Map(Object.entries(data.clientComponentEntryMap)),
       imagesMap: new Map(Object.entries(data.imagesMap)),
     });
   }
@@ -406,16 +369,15 @@ export class ClientOutput {
     getCompiledEntrypoint(this.#outputs, sourceSSRAppPath()),
   );
 
-  readonly #clientComponentModuleMap = new LazyValue<ClientComponentModuleMap>(
-    () =>
-      Object.fromEntries(
-        Array.from(this.#clientComponentEntryMap.values(), (entry) => [
-          entry.moduleId,
-          {
-            path: getCompiledEntrypoint(this.#outputs, entry.path),
-          },
-        ]),
-      ),
+  readonly #clientComponentModuleMap = new LazyValue<ClientComponentModuleMap>(() =>
+    Object.fromEntries(
+      Array.from(this.#clientComponentEntryMap.values(), (entry) => [
+        entry.moduleId,
+        {
+          path: getCompiledEntrypoint(this.#outputs, entry.path),
+        },
+      ]),
+    ),
   );
 
   readonly #clientComponentMap = new LazyValue<ClientComponentMap>(() => {
@@ -452,6 +414,29 @@ export class ClientOutput {
     return Object.fromEntries(clientComponentMap.entries());
   });
 
+  readonly #clientReferenceManifest = new LazyValue(() => {
+    let onLookup: ((entry: ClientComponentMap[string]) => void) | undefined;
+
+    let manifest = new Proxy(this.clientComponentMap, {
+      get(target, key, receiver) {
+        let entry = Reflect.get(target, key, receiver);
+
+        if (onLookup && typeof key === "string" && Object.hasOwn(target, key)) {
+          onLookup(entry);
+        }
+
+        return entry;
+      },
+    });
+
+    return {
+      withOnLookup(callback: (entry: ClientComponentMap[string]) => void) {
+        onLookup = callback;
+        return manifest;
+      },
+    };
+  });
+
   readonly #ssrManifestModuleMap = new LazyValue<SSRManifestModuleMap>(() =>
     Object.fromEntries(
       Object.entries(this.clientComponentMap).map(([id, clientComponent]) => [
@@ -471,9 +456,7 @@ export class ClientOutput {
     let appCompiledPath = fileURLToPath(appCompiledDir);
 
     return this.#outputs
-      .filter((output) =>
-        /chunks\/chunk-[a-zA-Z0-9]+\.js$/.test(output.fileName),
-      )
+      .filter((output) => /chunks\/chunk-[a-zA-Z0-9]+\.js$/.test(output.fileName))
       .map((chunk) => {
         let file = path.basename(chunk.fileName);
         let nameWithoutExtension = file.split(".")[0] ?? file;
@@ -503,6 +486,10 @@ export class ClientOutput {
     return this.#clientComponentMap.value;
   }
 
+  get clientReferenceManifest() {
+    return this.#clientReferenceManifest.value;
+  }
+
   get ssrManifestModuleMap() {
     return this.#ssrManifestModuleMap.value;
   }
@@ -514,9 +501,7 @@ export class ClientOutput {
   serialize() {
     return {
       outputs: this.#outputs,
-      clientComponentEntryMap: Object.fromEntries(
-        this.#clientComponentEntryMap.entries(),
-      ),
+      clientComponentEntryMap: Object.fromEntries(this.#clientComponentEntryMap.entries()),
       imagesMap: Object.fromEntries(this.imagesMap.entries()),
     };
   }
@@ -531,9 +516,7 @@ export class ClientOutput {
   }
 }
 
-function trimRolldownOutput(
-  outputs: readonly (OutputChunk | OutputAsset)[],
-): Output[] {
+function trimRolldownOutput(outputs: readonly (OutputChunk | OutputAsset)[]): Output[] {
   return outputs
     .filter((output) => output.type === "chunk")
     .map((output) => ({
@@ -571,24 +554,15 @@ function getCompiledEntrypoint(outputs: readonly Output[], id: string) {
 
 function sourceInitializeBrowserPath() {
   return fileURLToPath(
-    new URL(
-      "./client/apps/client/browser/initialize-browser.tsx",
-      frameworkSrcDir,
-    ),
+    new URL("./client/apps/client/browser/initialize-browser.tsx", frameworkSrcDir),
   );
 }
 
 function sourceSSRAppPath() {
-  return fileURLToPath(
-    new URL("./client/apps/client/ssr/ssr-app.tsx", frameworkSrcDir),
-  );
+  return fileURLToPath(new URL("./client/apps/client/ssr/ssr-app.tsx", frameworkSrcDir));
 }
 
-function createErrorHtmlPlugin({
-  errorHtmlPath,
-}: {
-  errorHtmlPath: string;
-}): Plugin {
+function createErrorHtmlPlugin({ errorHtmlPath }: { errorHtmlPath: string }): Plugin {
   let moduleId = "twofold:error-html";
   let resolvedModuleId = `\0${moduleId}`;
 
@@ -662,9 +636,7 @@ function createReactOxcPlugin({
       ? {
           transform: {
             filter: {
-              id: new RegExp(
-                `^${fileURLToEscapedPath(appAppDir)}.*\\.(js|ts|jsx|tsx)$`,
-              ),
+              id: new RegExp(`^${fileURLToEscapedPath(appAppDir)}.*\\.(js|ts|jsx|tsx)$`),
               code: [
                 /<\s*\/?\s*(?!>)(?:[A-Z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)?|[a-z][a-z0-9]*)(?:\s+[^<>]*?)?\s*\/?>/,
                 /<\/?>/,
@@ -684,23 +656,15 @@ function createReactOxcPlugin({
                 let diagnostic = compiled.errors[0];
                 throw new Error(
                   diagnostic
-                    ? [diagnostic.message, diagnostic.codeframe]
-                        .filter(Boolean)
-                        .join("\n")
+                    ? [diagnostic.message, diagnostic.codeframe].filter(Boolean).join("\n")
                     : `Failed to transform ${id}`,
                   { cause: diagnostic },
                 );
               }
 
               let newCode = compiled.code;
-              if (
-                refreshEnabled &&
-                newCode &&
-                /\$RefreshReg\$\(/.test(newCode)
-              ) {
-                let moduleName = id
-                  .slice(appAppPath.length)
-                  .replace(/\.(tsx|ts|jsx|js)$/, "");
+              if (refreshEnabled && newCode && /\$RefreshReg\$\(/.test(newCode)) {
+                let moduleName = id.slice(appAppPath.length).replace(/\.(tsx|ts|jsx|js)$/, "");
                 let start = `
                   let prevRefreshReg = undefined;
                   let prevRefreshSig = undefined;
