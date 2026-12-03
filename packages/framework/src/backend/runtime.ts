@@ -23,6 +23,7 @@ import { readStream } from "./steams/read-stream.js";
 import { combineBatch, createBatchStream } from "./steams/batch-stream.js";
 import { probeFirstChunk } from "./steams/probe-stream.js";
 import type { BuildKind, BuildSuccessByKind } from "./build/build-sessions/build-session.js";
+import { preloadModule } from "react-dom";
 
 export class RuntimeStoppedError extends Error {
   constructor() {
@@ -138,10 +139,18 @@ export class Runtime {
       signal?: AbortSignal;
     } = {},
   ) {
-    let clientComponentMap = this.#buildResult.outputs.client.clientComponentMap;
+    let clientManifest = this.#buildResult.outputs.client.clientReferenceManifest.withOnLookup(
+      ({ chunks }) => {
+        let entry = chunks[1];
+        if (entry) {
+          preloadModule(`/__tf/assets/${entry}`);
+        }
+      },
+    );
+
     let streamError: unknown;
 
-    let rscStream = renderToReadableStream(data, clientComponentMap, {
+    let rscStream = renderToReadableStream(data, clientManifest, {
       temporaryReferences: options.temporaryReferences,
       signal: options.signal,
       onError(err: unknown) {
